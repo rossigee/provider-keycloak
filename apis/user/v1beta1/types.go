@@ -68,6 +68,9 @@ type UserParameters struct {
 	// LastName is the user's last name.
 	// +optional
 	LastName *string `json:"lastName,omitempty"`
+	// PreferredUsername is the user's preferred username claim.
+	// +optional
+	PreferredUsername *string `json:"preferred_username,omitempty"`
 
 	// Attributes is a map of user attributes.
 	// +optional
