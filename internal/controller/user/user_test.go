@@ -19,6 +19,7 @@ package user
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/rossigee/provider-keycloak/internal/controller/testhelpers"
@@ -417,6 +418,25 @@ func TestUserCreate(t *testing.T) {
 			},
 			wantErrStr: "conflict",
 		},
+		{
+			name: "preferred username and attributes are sent to Keycloak",
+			mg: func() *userv1beta1.User {
+				cr := newUserCR("testrealm", "testuser")
+				preferred := "testuser@golder.org"
+				cr.Spec.ForProvider.PreferredUsername = &preferred
+				cr.Spec.ForProvider.Attributes = map[string]string{"department": "Engineering"}
+				return cr
+			}(),
+			createFn: func(_ context.Context, _ string, u *clients.UserRepresentation) (*clients.UserRepresentation, error) {
+				if got := u.Attributes["preferred_username"]; len(got) != 1 || got[0] != "testuser@golder.org" {
+					return nil, errors.New("preferred_username attribute not set correctly: " + strings.Join(got, ","))
+				}
+				if got := u.Attributes["department"]; len(got) != 1 || got[0] != "Engineering" {
+					return nil, errors.New("department attribute not set correctly: " + strings.Join(got, ","))
+				}
+				return u, nil
+			},
+		},
 	}
 
 	for _, tt := range tests {
@@ -435,3 +455,5 @@ func TestUserCreate(t *testing.T) {
 		})
 	}
 }
+
+
