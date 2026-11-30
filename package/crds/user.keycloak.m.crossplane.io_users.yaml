@@ -103,6 +103,10 @@ spec:
                   lastName:
                     description: LastName is the user's last name.
                     type: string
+                  preferred_username:
+                    description: PreferredUsername is the user's preferred username
+                      claim.
+                    type: string
                   realmId:
                     description: RealmId is the ID of the realm this user belongs
                       to.
