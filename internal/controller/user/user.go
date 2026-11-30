@@ -230,6 +230,22 @@ func userParamsToRepresentation(p *userv1beta1.UserParameters) *clients.UserRepr
 	if p.LastName != nil {
 		u.LastName = *p.LastName
 	}
+	// Keycloak stores custom user attributes as map[string][]string, while the
+	// CRD exposes a flat map[string]string. PreferredUsername has a dedicated
+	// field for declarative convenience and is applied as the
+	// `preferred_username` user attribute; an explicit entry in Attributes wins
+	// so the map remains the authoritative escape hatch.
+	if len(p.Attributes) > 0 || p.PreferredUsername != nil {
+		u.Attributes = map[string][]string{}
+		for k, v := range p.Attributes {
+			u.Attributes[k] = []string{v}
+		}
+		if p.PreferredUsername != nil {
+			if _, ok := u.Attributes["preferred_username"]; !ok {
+				u.Attributes["preferred_username"] = []string{*p.PreferredUsername}
+			}
+		}
+	}
 	return u
 }
 
@@ -256,6 +272,21 @@ func userDetailsUpToDate(desired *userv1beta1.UserParameters, actual *clients.Us
 	}
 	if desired.LastName != nil && *desired.LastName != actual.LastName {
 		return false
+	}
+	for k, v := range desired.Attributes {
+		got := actual.Attributes[k]
+		if len(got) != 1 || got[0] != v {
+			return false
+		}
+	}
+	if desired.PreferredUsername != nil {
+		want := *desired.PreferredUsername
+		if _, explicitlySet := desired.Attributes["preferred_username"]; !explicitlySet {
+			got := actual.Attributes["preferred_username"]
+			if len(got) != 1 || got[0] != want {
+				return false
+			}
+		}
 	}
 	return true
 }
