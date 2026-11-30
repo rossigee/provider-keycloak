@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.22.3] - 2026-11-30
+
+### Fixed
+- **`User` attributes and `preferredUsername` were never sent to Keycloak.** Both were
+  declared in `UserParameters` but `userParamsToRepresentation` only copied username,
+  email, flags and names, so a `User` declaring them reconciled cleanly while Keycloak
+  received neither. Both are now applied as Keycloak user attributes (the dedicated
+  `preferredUsername` field maps to `preferred_username`, with an explicit
+  `attributes.preferred_username` entry taking precedence), and drift in either is
+  corrected on subsequent reconciles.
+- **The `User` CRD was regenerated** to include the `preferred_username` field, so the
+  `check-diff` CI gate no longer fails on a clean checkout.
+- **A malformed test fragment** in `user_test.go` that broke compilation of the user
+  package was replaced with a working `TestUserCreate` case.
+
 ## [0.22.1] - 2026-11-12
 
 ### Changed
