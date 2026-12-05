@@ -383,3 +383,46 @@ func TestResetClientSecretUsesTheDocumentedEndpoint(t *testing.T) {
 			"generates the secret itself", gotBody)
 	}
 }
+
+func TestGetClientServiceAccountUserIDReadsTheServiceAccountUser(t *testing.T) {
+	var gotMethod, gotPath string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotMethod = r.Method
+		gotPath = r.URL.Path
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"id":"sa-user-uuid","username":"service-account-x"}`))
+	}))
+	defer srv.Close()
+
+	kc := newTestKeycloakClient(srv.Client(), srv.URL, "tok")
+	id, err := kc.GetClientServiceAccountUserID(context.Background(), "master", "cid-1")
+	if err != nil {
+		t.Fatalf("GetClientServiceAccountUserID failed: %v", err)
+	}
+	if gotMethod != http.MethodGet {
+		t.Errorf("method = %s, want GET", gotMethod)
+	}
+	if want := "/admin/realms/master/clients/cid-1/service-account-user"; gotPath != want {
+		t.Errorf("path = %s, want %s", gotPath, want)
+	}
+	if id != "sa-user-uuid" {
+		t.Errorf("id = %q, want sa-user-uuid", id)
+	}
+}
+
+func TestGetClientServiceAccountUserIDWithoutServiceAccountIsEmpty(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNotFound)
+		_, _ = w.Write([]byte(`{"error":"User not found"}`))
+	}))
+	defer srv.Close()
+
+	kc := newTestKeycloakClient(srv.Client(), srv.URL, "tok")
+	id, err := kc.GetClientServiceAccountUserID(context.Background(), "master", "cid-1")
+	if err != nil {
+		t.Fatalf("a client without a service account must not be an error: %v", err)
+	}
+	if id != "" {
+		t.Errorf("id = %q, want empty", id)
+	}
+}

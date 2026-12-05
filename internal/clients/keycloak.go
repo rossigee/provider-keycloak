@@ -217,6 +217,9 @@ type Client interface {
 
 	// Client secret operations
 	GetClientSecret(ctx context.Context, realm, clientUUID string) (string, error)
+	// GetClientServiceAccountUserID returns the id of the service-account user
+	// of a client, or "" when the client has no service account.
+	GetClientServiceAccountUserID(ctx context.Context, realm, clientUUID string) (string, error)
 	ResetClientSecret(ctx context.Context, realm, clientUUID string) error
 
 	// Group operations
@@ -1628,6 +1631,27 @@ func (c *keycloakClient) GetClientSecret(ctx context.Context, realm, clientUUID 
 		return "", errors.Wrap(err, "failed to unmarshal client secret")
 	}
 	return s.Value, nil
+}
+
+// GetClientServiceAccountUserID reads the service-account user of a client.
+// Keycloak answers 404 for a client that has no service account, which is a
+// normal state here, so it is reported as an empty id rather than an error.
+func (c *keycloakClient) GetClientServiceAccountUserID(ctx context.Context, realm, clientUUID string) (string, error) {
+	path := realmPath(realm) + "/clients/" + url.PathEscape(clientUUID) + "/service-account-user"
+	respBody, err := c.doRequest(ctx, http.MethodGet, path, nil)
+	if errors.Is(err, ErrNotFound) {
+		return "", nil
+	}
+	if err != nil {
+		return "", err
+	}
+	var u struct {
+		ID string `json:"id"`
+	}
+	if err := json.Unmarshal(respBody, &u); err != nil {
+		return "", errors.Wrap(err, "failed to unmarshal service-account user")
+	}
+	return u.ID, nil
 }
 
 // ResetClientSecret regenerates the client's secret.

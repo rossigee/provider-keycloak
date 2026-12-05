@@ -420,6 +420,17 @@ spec:
           status:
             description: ClientStatus defines the observed state of a Client.
             properties:
+              atProvider:
+                description: AtProvider is the state of the client as Keycloak reports
+                  it.
+                properties:
+                  serviceAccountUserId:
+                    description: |-
+                      ServiceAccountUserID is the id of the client's service-account user in
+                      the realm, the user that group memberships such as mcp-users attach to.
+                      Empty when the client has no service account.
+                    type: string
+                type: object
               conditions:
                 description: Conditions of the resource.
                 items:

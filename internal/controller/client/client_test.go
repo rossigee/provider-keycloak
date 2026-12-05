@@ -43,12 +43,13 @@ const (
 // mockClient is a test double for clients.Client.
 type mockClient struct {
 	*testhelpers.BaseMockClient
-	getClientFn         func(ctx context.Context, realm, clientID string) (*clients.ClientRepresentation, error)
-	createClientFn      func(ctx context.Context, realm string, c *clients.ClientRepresentation) (*clients.ClientRepresentation, error)
-	updateClientFn      func(ctx context.Context, realm string, c *clients.ClientRepresentation) error
-	deleteClientFn      func(ctx context.Context, realm, clientID string) error
-	getClientSecretFn   func(ctx context.Context, realm, clientID string) (string, error)
-	resetClientSecretFn func(ctx context.Context, realm, clientID string) error
+	getClientFn               func(ctx context.Context, realm, clientID string) (*clients.ClientRepresentation, error)
+	createClientFn            func(ctx context.Context, realm string, c *clients.ClientRepresentation) (*clients.ClientRepresentation, error)
+	updateClientFn            func(ctx context.Context, realm string, c *clients.ClientRepresentation) error
+	deleteClientFn            func(ctx context.Context, realm, clientID string) error
+	getClientSecretFn         func(ctx context.Context, realm, clientID string) (string, error)
+	getServiceAccountUserIDFn func(ctx context.Context, realm, clientUUID string) (string, error)
+	resetClientSecretFn       func(ctx context.Context, realm, clientID string) error
 }
 
 func (m *mockClient) GetClient(ctx context.Context, realm, clientID string) (*clients.ClientRepresentation, error) {
@@ -62,6 +63,12 @@ func (m *mockClient) UpdateClient(ctx context.Context, realm string, c *clients.
 }
 func (m *mockClient) DeleteClient(ctx context.Context, realm, clientID string) error {
 	return m.deleteClientFn(ctx, realm, clientID)
+}
+func (m *mockClient) GetClientServiceAccountUserID(ctx context.Context, realm, clientUUID string) (string, error) {
+	if m.getServiceAccountUserIDFn != nil {
+		return m.getServiceAccountUserIDFn(ctx, realm, clientUUID)
+	}
+	return "", nil
 }
 func (m *mockClient) GetClientSecret(ctx context.Context, realm, clientID string) (string, error) {
 	if m.getClientSecretFn != nil {
@@ -315,6 +322,74 @@ func TestObserve(t *testing.T) {
 				if cond.Status != corev1.ConditionTrue {
 					t.Errorf("expected Ready condition True, got %v", cond.Status)
 				}
+			}
+		})
+	}
+}
+
+func TestObserveServiceAccountUserID(t *testing.T) {
+	saEnabled := &clients.ClientRepresentation{ID: testUUID, ClientID: testAppID, ServiceAccountsEnabled: true}
+	saDisabled := &clients.ClientRepresentation{ID: testUUID, ClientID: testAppID, ServiceAccountsEnabled: false}
+
+	tests := []struct {
+		name       string
+		rep        *clients.ClientRepresentation
+		saFn       func(ctx context.Context, realm, clientUUID string) (string, error)
+		wantSAID   string
+		wantErrStr string
+	}{
+		{
+			name: "service account enabled reports the user id",
+			rep:  saEnabled,
+			saFn: func(_ context.Context, _, _ string) (string, error) {
+				return "sa-user-uuid", nil
+			},
+			wantSAID: "sa-user-uuid",
+		},
+		{
+			name: "service accounts disabled never queries and reports empty",
+			rep:  saDisabled,
+			saFn: func(_ context.Context, _, _ string) (string, error) {
+				t.Fatal("service-account lookup must not run for a client without service accounts")
+				return "", nil
+			},
+			wantSAID: "",
+		},
+		{
+			name: "lookup error is returned",
+			rep:  saEnabled,
+			saFn: func(_ context.Context, _, _ string) (string, error) {
+				return "", errors.New("keycloak unavailable")
+			},
+			wantErrStr: "keycloak unavailable",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			rep := tt.rep
+			e := &external{client: &mockClient{
+				getClientFn: func(_ context.Context, _, _ string) (*clients.ClientRepresentation, error) {
+					return rep, nil
+				},
+				getServiceAccountUserIDFn: tt.saFn,
+			}}
+			cr := newCR("myrealm", testAppID)
+			obs, err := e.Observe(context.Background(), cr)
+			if tt.wantErrStr != "" {
+				if err == nil || !containsStr(err.Error(), tt.wantErrStr) {
+					t.Fatalf("expected error containing %q, got %v", tt.wantErrStr, err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if !obs.ResourceExists {
+				t.Fatal("expected the client to exist")
+			}
+			if got := cr.Status.AtProvider.ServiceAccountUserID; got != tt.wantSAID {
+				t.Errorf("ServiceAccountUserID = %q, want %q", got, tt.wantSAID)
 			}
 		})
 	}

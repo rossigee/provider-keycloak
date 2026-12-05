@@ -94,6 +94,9 @@ func (m *mockUserClient) ListGroups(ctx context.Context, realm string) ([]client
 func (m *mockUserClient) SearchGroups(ctx context.Context, realm, name string) ([]clients.GroupRepresentation, error) {
 	return nil, nil
 }
+func (m *mockUserClient) GetClientServiceAccountUserID(ctx context.Context, realm, clientUUID string) (string, error) {
+	return "", nil
+}
 func (m *mockUserClient) GetClientSecret(ctx context.Context, realm, clientID string) (string, error) {
 	return "", nil
 }
@@ -455,5 +458,3 @@ func TestUserCreate(t *testing.T) {
 		})
 	}
 }
-
-

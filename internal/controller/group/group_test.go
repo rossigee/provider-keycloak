@@ -93,6 +93,9 @@ func (m *mockGroupClient) GetGroup(ctx context.Context, realm, groupID string) (
 func (m *mockGroupClient) ListGroups(ctx context.Context, realm string) ([]clients.GroupRepresentation, error) {
 	return nil, nil
 }
+func (m *mockGroupClient) GetClientServiceAccountUserID(ctx context.Context, realm, clientUUID string) (string, error) {
+	return "", nil
+}
 func (m *mockGroupClient) GetClientSecret(ctx context.Context, realm, clientID string) (string, error) {
 	return "", nil
 }

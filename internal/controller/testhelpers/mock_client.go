@@ -107,6 +107,10 @@ func (m *BaseMockClient) DeleteClient(context.Context, string, string) error { r
 func (m *BaseMockClient) ListClients(context.Context, string) ([]clients.ClientRepresentation, error) {
 	return nil, nil
 }
+func (m *BaseMockClient) GetClientServiceAccountUserID(context.Context, string, string) (string, error) {
+	return "", nil
+}
+
 func (m *BaseMockClient) GetClientSecret(context.Context, string, string) (string, error) {
 	return "", nil
 }
