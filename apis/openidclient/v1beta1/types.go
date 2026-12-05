@@ -231,6 +231,16 @@ type ClientSpec struct {
 // ClientStatus defines the observed state of a Client.
 type ClientStatus struct {
 	xpv1.ManagedResourceStatus `json:",inline"`
+	// AtProvider is the state of the client as Keycloak reports it.
+	AtProvider ClientObservation `json:"atProvider,omitempty"`
+}
+
+// ClientObservation is what Keycloak reports about a Client.
+type ClientObservation struct {
+	// ServiceAccountUserID is the id of the client's service-account user in
+	// the realm, the user that group memberships such as mcp-users attach to.
+	// Empty when the client has no service account.
+	ServiceAccountUserID string `json:"serviceAccountUserId,omitempty"`
 }
 
 // +kubebuilder:object:root=true

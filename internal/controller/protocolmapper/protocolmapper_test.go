@@ -106,6 +106,9 @@ func (m *mockMapperClient) ListGroups(ctx context.Context, realm string) ([]clie
 func (m *mockMapperClient) SearchGroups(ctx context.Context, realm, name string) ([]clients.GroupRepresentation, error) {
 	return nil, nil
 }
+func (m *mockMapperClient) GetClientServiceAccountUserID(ctx context.Context, realm, clientUUID string) (string, error) {
+	return "", nil
+}
 func (m *mockMapperClient) GetClientSecret(ctx context.Context, realm, clientID string) (string, error) {
 	return "", nil
 }

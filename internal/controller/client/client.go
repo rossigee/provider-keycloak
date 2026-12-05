@@ -163,6 +163,17 @@ func (e *external) Observe(ctx context.Context, mg resource.Managed) (managed.Ex
 		}
 	}
 
+	// Keycloak only creates a service-account user for a client with service
+	// accounts enabled; report it so group memberships can be bound by id.
+	cr.Status.AtProvider.ServiceAccountUserID = ""
+	if kcClient.ServiceAccountsEnabled {
+		saUserID, err := e.client.GetClientServiceAccountUserID(ctx, realmId, kcClient.ID)
+		if err != nil {
+			return managed.ExternalObservation{}, errors.Wrap(err, "failed to read service-account user")
+		}
+		cr.Status.AtProvider.ServiceAccountUserID = saUserID
+	}
+
 	return managed.ExternalObservation{
 		ResourceExists:   true,
 		ResourceUpToDate: upToDate,
