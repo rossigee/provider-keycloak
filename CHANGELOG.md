@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.22.4] - 2026-12-05
+
+### Added
+- **`Client` status reports the service-account user id.** A `Client` with
+  `serviceAccountsEnabled` now exposes `status.atProvider.serviceAccountUserId`, read from
+  `GET /clients/{id}/service-account-user`. Group memberships that attach to the
+  service-account user (for example `mcp-users`) can be declared by id without a Keycloak
+  console lookup. A client without a service account reports an empty id.
+
+### Changed
+- Go module dependencies updated to their latest releases. `k8s.io/kube-openapi` is pinned
+  to `v0.0.0-20260821135717-be32def86098`: the newest release builds against
+  structured-merge-diff v7, while the stable `k8s.io/apimachinery` v0.37.3 still uses v6.
+
 ## [0.22.3] - 2026-11-30
 
 ### Fixed
