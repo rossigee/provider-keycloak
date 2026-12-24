@@ -174,7 +174,7 @@ func TestManagerOptionsLeaderElection(t *testing.T) {
 	if !mo.LeaderElection {
 		t.Error("LeaderElection = false, want true")
 	}
-	if mo.LeaderElectionID != "crossplane-leader-election-cp-provider-template" {
+	if mo.LeaderElectionID != "crossplane-leader-election-provider-keycloak" {
 		t.Errorf("LeaderElectionID = %q", mo.LeaderElectionID)
 	}
 	if mo.LeaderElectionResourceLock != resourcelock.LeasesResourceLock {
