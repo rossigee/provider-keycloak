@@ -62,6 +62,7 @@ import (
 	"sigs.k8s.io/controller-runtime/pkg/log/zap"
 	"sigs.k8s.io/controller-runtime/pkg/metrics"
 	metricserver "sigs.k8s.io/controller-runtime/pkg/metrics/server"
+	"sigs.k8s.io/controller-runtime/pkg/webhook"
 )
 
 // options is the provider's parsed runtime configuration. It exists so the flag
@@ -112,7 +113,7 @@ func (o *options) managerOptions() ctrl.Options {
 		// server. Switching to Leases only and longer leases appears to
 		// alleviate this.
 		LeaderElection:             o.leaderElection,
-		LeaderElectionID:           "crossplane-leader-election-cp-provider-template",
+		LeaderElectionID:           "crossplane-leader-election-provider-keycloak",
 		LeaderElectionResourceLock: resourcelock.LeasesResourceLock,
 		LeaseDuration:              func() *time.Duration { d := 60 * time.Second; return &d }(),
 		RenewDeadline:              func() *time.Duration { d := 50 * time.Second; return &d }(),
@@ -126,6 +127,9 @@ func (o *options) managerOptions() ctrl.Options {
 		Metrics: metricserver.Options{
 			BindAddress: o.metricsBindAddress,
 		},
+		WebhookServer: webhook.NewServer(webhook.Options{
+			CertDir: os.Getenv("WEBHOOK_TLS_CERT_DIR"),
+		}),
 	}
 }
 
