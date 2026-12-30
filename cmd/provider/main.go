@@ -23,6 +23,7 @@ import (
 	"runtime"
 	"time"
 
+	"github.com/alecthomas/kingpin/v2"
 	xpcontroller "github.com/crossplane/crossplane-runtime/v2/pkg/controller"
 	"github.com/crossplane/crossplane-runtime/v2/pkg/feature"
 	"github.com/crossplane/crossplane-runtime/v2/pkg/logging"
@@ -53,7 +54,6 @@ import (
 	"github.com/rossigee/provider-keycloak/internal/features"
 	"github.com/rossigee/provider-keycloak/internal/tracing"
 	"github.com/rossigee/provider-keycloak/internal/version"
-	"gopkg.in/alecthomas/kingpin.v2"
 	"k8s.io/client-go/tools/leaderelection/resourcelock"
 	ctrl "sigs.k8s.io/controller-runtime"
 	"sigs.k8s.io/controller-runtime/pkg/cache"
